@@ -1,0 +1,7 @@
+[tools]
+biome = "latest"
+editorconfig-checker = "latest"
+pkl = "latest"
+rumdl = "latest"
+typos = "latest"
+zizmor = "latest"
