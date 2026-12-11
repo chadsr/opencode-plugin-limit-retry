@@ -33,6 +33,10 @@
   "peerDependencies": {
     "@opencode/plugin": "^2.0.0"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chadsr/opencode-plugin-limit-retry.git"
+  },
   "scripts": {
     "build": "vite build",
     "prepack": "npm run build",

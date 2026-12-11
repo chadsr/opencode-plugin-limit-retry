@@ -1,5 +1,7 @@
 # opencode-plugin-limit-retry
 
+[![CI](https://github.com/chadsr/opencode-plugin-limit-retry/actions/workflows/ci.yml/badge.svg)][ci]
+[![codecov](https://codecov.io/gh/chadsr/opencode-plugin-limit-retry/graph/badge.svg?token=BCQ6W1CSI8)][codecov]
 [![npm version](https://img.shields.io/npm/v/opencode-plugin-limit-retry)][npm]
 [![License: MIT](https://img.shields.io/npm/l/opencode-plugin-limit-retry)](./LICENSE)
 
@@ -68,5 +70,7 @@ npm run typecheck
 npm run build
 ```
 
+[ci]: https://github.com/chadsr/opencode-plugin-limit-retry/actions/workflows/ci.yml
+[codecov]: https://codecov.io/gh/chadsr/opencode-plugin-limit-retry
 [npm]: https://www.npmjs.com/package/opencode-plugin-limit-retry
 [opencode-retry-cap]: https://github.com/anomalyco/opencode/blob/dev/packages/core/src/model-retry.ts#L11-L12
