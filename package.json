@@ -1,0 +1,44 @@
+{
+  "author": {
+    "email": "git@ross.ch",
+    "name": "Ross Chadwick"
+  },
+  "description": "Opencode plugin that waits out usage and rate limits, then retries",
+  "devDependencies": {
+    "@opencode/plugin": "^2.5.0",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "solid-js": "^1.9.20",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-solid": "^2.11.17",
+    "vitest": "^5.1.2"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./gui-experimental": "./dist/gui-experimental.cjs",
+    "./rpc": "./src/rpc.ts",
+    "./tui": "./src/tui.ts"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "dist"
+  ],
+  "keywords": [
+    "opencode"
+  ],
+  "license": "MIT",
+  "name": "opencode-plugin-limit-retry",
+  "peerDependencies": {
+    "@opencode/plugin": "^2.0.0"
+  },
+  "scripts": {
+    "build": "vite build",
+    "prepack": "npm run build",
+    "test": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
