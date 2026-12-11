@@ -5,8 +5,8 @@
   },
   "description": "Opencode plugin that waits out usage and rate limits, then retries",
   "devDependencies": {
-    "@opencode/plugin": "^2.5.0",
-    "@types/node": "^26.6.11",
+    "@opencode/plugin": "^2.5.1",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "solid-js": "^1.9.20",
     "typescript": "^7.0.2",
@@ -31,7 +31,7 @@
   "license": "MIT",
   "name": "opencode-plugin-limit-retry",
   "peerDependencies": {
-    "@opencode/plugin": "^2.0.0"
+    "@opencode/plugin": "^2.5.1"
   },
   "repository": {
     "type": "git",
