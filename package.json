@@ -8,7 +8,7 @@
     "@opencode/plugin": "^2.5.1",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
-    "solid-js": "^1.9.20",
+    "solid-js": "^2.0.4",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vite-plugin-solid": "^2.11.17",
