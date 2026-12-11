@@ -3,6 +3,11 @@ on:
     branches:
       - main
   pull_request:
+    types:
+      - opened
+      - edited
+      - synchronize
+      - reopened
 name: CI
 permissions:
   contents: read
@@ -24,6 +29,11 @@ jobs:
       - run: hk check --all
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check Conventional Commit
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: hk util check-conventional-commit <(printf '%s\n' "$PR_TITLE")
   build:
     name: Build
     needs: lint
