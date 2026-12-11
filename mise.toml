@@ -1,6 +1,7 @@
 [tools]
 biome = "latest"
 editorconfig-checker = "latest"
+hk = "latest"
 pkl = "latest"
 rumdl = "latest"
 typos = "latest"
