@@ -60,16 +60,6 @@ Or from inside OpenCode:
 
 A value saved from inside OpenCode settings takes priority over any set in `opencode.json(c)`.
 
-## Development
-
-`npm run build` builds the Desktop part, and `npm publish` runs it first.
-
-```sh
-npm test
-npm run typecheck
-npm run build
-```
-
 [ci]: https://github.com/chadsr/opencode-plugin-limit-retry/actions/workflows/ci.yml
 [codecov]: https://codecov.io/gh/chadsr/opencode-plugin-limit-retry
 [npm]: https://www.npmjs.com/package/opencode-plugin-limit-retry
