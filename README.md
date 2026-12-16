@@ -30,8 +30,8 @@ Or add `"opencode-plugin-limit-retry"` to the `plugins` array in your `opencode.
 | The limit states | What the plugin does |
 | --- | --- |
 | A reset time, under 24 hours away | Waits until then |
-| A duration or `Retry-After`, under 24 hours | Waits it out (OpenCode [caps it at 15m][opencode-retry-cap]) |
-| Only a clock time, like `13:08 UTC` | Waits until the next occurrence (tomorrow if already passed) |
+| A duration or `Retry-After`, under 24 hours | Waits it out (Overrides the [OpenCode default 15m cap][opencode-retry-cap]) |
+| Only a clock time, like `13:08 UTC` | Waits until the next occurrence (tomorrow, if already passed) |
 | No time, with a 429 | Doubles the wait each retry, for around 30 minutes in total |
 | Anything else, or over 24 hours away | OpenCode default behaviour |
 
