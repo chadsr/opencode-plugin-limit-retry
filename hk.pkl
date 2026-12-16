@@ -1,7 +1,8 @@
-amends "hk:/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Config.pkl"
 
-import "hk:/Builtins.pkl"
-// Using a coding agent? See https://hk.jdx.dev/agents
+import "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Builtins.pkl"
+
+exclude = List(".styles")
 
 local linters = new Mapping {
   ["biome"] = (Builtins.biome) {
@@ -16,6 +17,7 @@ local linters = new Mapping {
   ["pkl-format"] = Builtins.pkl_format
   ["rumdl-format"] = Builtins.rumdl_format
   ["mise"] = Builtins.mise
+  ["vale"] = Builtins.vale
   ["typecheck"] = new Step {
     check = "npm run typecheck"
     glob = List("**/*.ts", "**/*.tsx", "tsconfig.json")
