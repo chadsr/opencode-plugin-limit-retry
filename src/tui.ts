@@ -34,7 +34,7 @@ export default Plugin.define({
           palette: true,
           run: async () => {
             try {
-              // The client is replaced when the server restarts, so it is fetched on each run.
+              // Each run fetches the client afresh, because a server restart replaces it.
               const api = context.client.rpc(LimitRetry);
               const next = await context.ui.dialog.select({
                 current: ((await api.get({})) as Settings)
@@ -42,7 +42,7 @@ export default Plugin.define({
                 options: CHOICES,
                 title: TITLE,
               });
-              // Escape leaves the setting as it is.
+              // Escape keeps the setting unchanged.
               if (!next) return;
               await api.set({ subagentLimitBehavior: next });
               context.ui.toast.show({

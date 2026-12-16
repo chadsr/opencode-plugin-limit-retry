@@ -8,13 +8,13 @@ import {
 } from "./reset";
 import { LimitRetry, type Settings } from "./rpc";
 
-/** Saved TUI/GUI setting; takes priority over `options.subagentLimitBehavior`. */
+/** Setting saved in the terminal or Desktop app. Takes priority over `options.subagentLimitBehavior`. */
 const SAVED = "subagentLimitBehavior";
 
 const clock = (at: number) =>
   new Date(at).toISOString().slice(0, 16).replace("T", " ");
 
-/** What the parent is told about a subagent that stopped at a limit. */
+/** The note to the parent about a subagent that stopped at a limit. */
 function note(
   agent: string,
   sessionID: string,
@@ -69,7 +69,7 @@ export default Plugin.define({
           event.decision = { retry: false };
           const { agent, error, model, sessionID } = event;
           const now = Date.now();
-          // Without the status, only a time the provider stated comes back
+          // Without the status, the wait comes from a time the provider stated and from nothing else.
           const wait = msUntilReset(error.message, model.providerID, now, {
             ...error,
             status: undefined,

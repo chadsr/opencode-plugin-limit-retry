@@ -3,13 +3,13 @@ import { test, vi } from "vitest";
 import server from "./index";
 import terminal from "./tui";
 
-/** No retry: OpenCode's own decision for the fake limit, and the plugin's for a subagent set to fail. */
+/** No retry: what OpenCode decides for the fake limit, and the plugin for a subagent set to fail. */
 const NO_RETRY = { retry: false };
 
 /** The plugin's decision for the fake limit, whose message says it lifts in 20 minutes. */
 const RETRY_AFTER_20_MINUTES = { delay: 20 * 60_000, retry: true };
 
-/** OpenCode counts the first request as attempt 1, so the first retry arrives as 2. */
+/** OpenCode counts the first request as attempt 1. The first retry arrives as attempt 2. */
 const FIRST_RETRY = 2;
 
 interface RetryEvent {
@@ -28,7 +28,7 @@ type Picker = {
 };
 type Toast = { message: string; variant: string };
 
-/** Starts the server part on a fake OpenCode, with a subagent, its parent and an empty store. */
+/** Starts the server part on a fake OpenCode, with a subagent, its parent, and an empty store. */
 async function start(
   options: object,
   stored = new Map<string, unknown>(),
@@ -39,23 +39,26 @@ async function start(
     top: {},
   };
   const notes: Note[] = [];
-  let retry!: (event: RetryEvent) => Promise<void>;
-  let handlers!: {
+  const retries: ((event: RetryEvent) => Promise<void>)[] = [];
+  const handlers: {
     get(input: unknown, context: object): Promise<unknown>;
     set(input: unknown, context: object): Promise<unknown>;
-  };
+  }[] = [];
   await server.setup({
     options,
     rpc: {
-      register: async (_definition: unknown, registered: typeof handlers) => {
-        handlers = registered;
+      register: async (
+        _definition: unknown,
+        registered: (typeof handlers)[number],
+      ) => {
+        handlers.push(registered);
         return { events: { emit: async () => {} } };
       },
     },
     session: {
       get: async ({ sessionID }: { sessionID: Session }) => sessions[sessionID],
-      hook: async (_name: string, hook: typeof retry) => {
-        retry = hook;
+      hook: async (_name: string, hook: (typeof retries)[number]) => {
+        retries.push(hook);
       },
       synthetic: async (note: Note) => {
         if (parentGone) throw new Error("parent unreachable");
@@ -97,26 +100,30 @@ async function start(
         model: { id: "model", providerID: "other" },
         sessionID,
       };
-      await retry(event);
+      await retries[0](event);
       return event.decision;
     },
-    get: () => handlers.get({}, context),
+    get: () => handlers[0].get({}, context),
     notes,
-    set: (input: unknown) => handlers.set(input, context),
+    set: (input: unknown) => handlers[0].set(input, context),
     stored,
   };
 }
 
-/** Runs the terminal command on a fake terminal; `pick` answers its picker. */
+/** Runs the terminal command on a fake terminal. `pick` chooses what its picker returns. */
 async function command(
   pick: (options: Picker) => Promise<string | undefined>,
   read = async () => ({ subagentLimitBehavior: "wait" }),
 ) {
   const saved: unknown[] = [];
   const toasts: Toast[] = [];
-  let run!: () => Promise<void>;
-  let slash!: { name: string };
-  let palette!: boolean;
+  const layers: (() => {
+    commands: {
+      palette: boolean;
+      run: () => Promise<void>;
+      slash: { name: string };
+    }[];
+  })[] = [];
   terminal.setup({
     client: {
       rpc: () => ({
@@ -127,19 +134,8 @@ async function command(
       }),
     },
     keymap: {
-      layer: (
-        factory: () => {
-          commands: {
-            palette: boolean;
-            run: typeof run;
-            slash: typeof slash;
-          }[];
-        },
-      ) => {
-        const [first] = factory().commands;
-        palette = first.palette;
-        slash = first.slash;
-        run = first.run;
+      layer: (factory: (typeof layers)[number]) => {
+        layers.push(factory);
       },
     },
     ui: {
@@ -151,6 +147,7 @@ async function command(
       },
     },
   } as unknown as Parameters<typeof terminal.setup>[0]);
+  const { palette, run, slash } = layers[0]().commands[0];
   await run();
   return { palette, saved, slash, toasts };
 }
@@ -165,7 +162,7 @@ test("with fail, a subagent stops at its first limit and nothing else changes", 
   const { fire } = await start({ subagentLimitBehavior: "fail" });
   assert.deepEqual(await fire("sub"), NO_RETRY);
   assert.deepEqual(await fire("top"), RETRY_AFTER_20_MINUTES);
-  // An error of another type is left as OpenCode decided it.
+  // An error of another type keeps the decision OpenCode made for it.
   assert.deepEqual(await fire("sub", { type: "provider.auth" }), NO_RETRY);
 });
 
@@ -237,7 +234,7 @@ test("a value saved in the app beats the option", async () => {
   const { fire, get, set, stored } = await start({
     subagentLimitBehavior: "fail",
   });
-  // Nothing is stored until something is saved.
+  // The first save puts an entry in the store.
   assert.equal(stored.size, 0);
   assert.deepEqual(await get(), { subagentLimitBehavior: "fail" });
   assert.deepEqual(await set({ subagentLimitBehavior: "wait" }), {
@@ -267,7 +264,7 @@ test("a value other than wait or fail is refused, and nothing is stored", async 
 
 test("the terminal command is a slash and palette command that saves and confirms a choice", async () => {
   const { slash, palette, saved, toasts } = await command(async (options) => {
-    // The value in effect is offered as the current one.
+    // The picker offers the value in effect as the current one.
     assert.equal(options.current, "wait");
     return options.options[1]?.value;
   });

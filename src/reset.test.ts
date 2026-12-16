@@ -7,7 +7,7 @@ import {
   takesOver,
 } from "./reset";
 
-// Every error here is a rate limit unless the test says otherwise.
+// An error here counts as a rate limit unless the test says otherwise.
 type Error = Parameters<typeof msUntilResetOf>[3];
 const msUntilReset = (
   message: string,
@@ -24,20 +24,20 @@ const msUntilReset = (
     attempt,
   );
 
-// A time may be read in the machine's zone, so it is pinned to UTC here.
+// Parsing could use the machine's zone. To prevent that, the tests pin it to Coordinated Universal Time (UTC).
 process.env.TZ = "UTC";
 
-/** Silences the assumed-zone warning, which one test asserts itself. */
+/** Mocks the assumed-zone warning. One test asserts the calls it recorded. */
 const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-/** A z.ai usage limit, stating a 5 hour window and a reset time in z.ai's zone, UTC+8. */
+/** A z.ai usage limit with a 5 hour window, plus a reset time in z.ai's zone of UTC+8. */
 const ZAI =
   "Usage limit reached for 5 hour. Your limit will reset at 2026-12-02 21:08:20";
 
-/** The fixed "now" that every test reads a message at. */
+/** The fixed `now` at which every test reads a message. */
 const AT = Date.parse("2026-12-02T08:58:09Z");
 
-/** The wait from AT to ZAI's reset: 4h10m11s, plus the buffer. */
+/** The wait from AT to the reset stated in the z.ai message: 4h10m11s, plus the buffer. */
 const RESET = 4 * 3_600_000 + 10 * 60_000 + 11_000 + 15_000;
 
 test("z.ai: the documented zone, checked against the window", () => {
@@ -64,7 +64,7 @@ test("the message may state the zone, in either offset form", () => {
 });
 
 test("a zone the window cannot prove is not guessed", () => {
-  // As UTC the reset is 12h10m away, beyond the 5 hour window.
+  // As UTC the reset lies 12h10m away, beyond the 5 hour window.
   assert.equal(msUntilReset(ZAI, "other", AT), undefined);
   assert.equal(
     msUntilReset("Your limit will reset at 2026-12-02 21:08:20", "other", AT),
@@ -98,7 +98,7 @@ test("a relative expiry needs no zone", () => {
     ),
     20 * 60_000,
   );
-  // The cue and the units are read without regard to case.
+  // The cue and the units match without regard to case.
   assert.equal(
     msUntilReset(
       "Rate limit reached. Please try again in 20 Minutes",
@@ -147,7 +147,7 @@ test("GMT+0800 is not read as GMT", () => {
   );
 });
 
-/** An OpenAI rate limit; OpenAI prints the wait as Go does, in "20ms", "3.141s" or "1m26.4s". */
+/** An OpenAI rate limit. OpenAI prints the wait as Go does, as a compact duration. */
 const OPENAI =
   "Rate limit reached for gpt-5-nano in organization org-X on tokens per min (TPM): " +
   "Limit 2000000, Used 1833491, Requested 271242. Please try again in 3.141s. " +
@@ -163,11 +163,11 @@ test("OpenAI: a compact, compound or fractional duration", () => {
   assert.equal(wait("1m0s"), 60_000);
   assert.equal(wait("1m26.4s"), 86_400);
   assert.equal(wait("5h51m12.96s"), 21_072_960);
-  // A number without a unit is not a duration.
+  // A number without a unit doesn't make a duration.
   assert.equal(wait("2 something"), undefined);
 });
 
-// None of these messages says when the limit lifts. OpenCode puts the Retry-After value on the error.
+// Each of these messages leaves the lift time unstated. OpenCode puts the Retry-After value on the error.
 const FREE =
   "Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models.";
 const GO =
@@ -189,14 +189,14 @@ test("Anthropic and OpenCode Go: the wait is the Retry-After on the error", () =
     msUntilReset(GO, "opencode-go", AT, { retryAfterMs: 120_000 }),
     120_000,
   );
-  // Without the header there is nothing to go on.
+  // Without the header the plugin has nothing to go on.
   assert.equal(msUntilReset(GO, "opencode-go", AT), undefined);
-  // A time the message states itself wins over the header.
+  // A time in the message itself takes precedence over the header.
   assert.equal(
     msUntilReset(ZAI, "zai-coding-plan", AT, { retryAfterMs: 60_000 }),
     RESET,
   );
-  // Unless that time cannot be placed.
+  // Unless the time omits its zone.
   assert.equal(
     msUntilReset(ZAI, "other", AT, { retryAfterMs: 60_000 }),
     60_000,
@@ -206,7 +206,7 @@ test("Anthropic and OpenCode Go: the wait is the Retry-After on the error", () =
 test("only the type decides what is a limit", () => {
   // A 429 counts whatever its message says.
   assert.equal(msUntilReset("Rate exceeded", "other", AT, LIMITED), 2_000);
-  // An error of another type is left alone, whatever its message says or carries.
+  // An error of another type stays with OpenCode, whatever its message says.
   const auth = { type: "provider.auth" };
   assert.equal(
     msUntilReset(ANTHROPIC, "anthropic", AT, { ...auth, retryAfterMs: 5_000 }),
@@ -246,7 +246,7 @@ test("ChatGPT plan: resets_in_seconds from the body", () => {
     1_234_000,
   );
   assert.equal(msUntilReset(CHATGPT, "openai-chatgpt", AT), undefined);
-  // The body outranks a time the message states.
+  // The body takes precedence over a time the message states.
   assert.equal(msUntilReset(ZAI, "zai-coding-plan", AT, plan(1234)), 1_234_000);
 });
 
@@ -279,7 +279,7 @@ test("a limit that lifts within a day is waited for; a longer one is not", () =>
     msUntilReset(CHATGPT, "openai-chatgpt", AT, plan(86_401)),
     undefined,
   );
-  // Read two days before the reset, which is further than the plugin waits.
+  // Read two days before the reset, further than the plugin waits.
   assert.equal(
     msUntilReset(
       "Usage limit reached for 1 week. Your limit will reset at 2026-12-02 21:08:20",
@@ -288,7 +288,7 @@ test("a limit that lifts within a day is waited for; a longer one is not", () =>
     ),
     undefined,
   );
-  // Exactly a day away is still waited for, plus the buffer; a second more is not.
+  // A day away to the second still gets its wait, plus the buffer. A second more doesn't.
   const daily = (reset: string) =>
     msUntilReset(
       `Usage limit reached for 1 day. Your limit will reset at ${reset}`,
@@ -300,7 +300,7 @@ test("a limit that lifts within a day is waited for; a longer one is not", () =>
 });
 
 test("a limit that says when it lifts in a form the plugin does not read is left to OpenCode", () => {
-  // z.ai's short-term limit and Ollama Cloud's plan limit: neither states a time, nor is either a 429.
+  // z.ai's short-term limit and Ollama's plan limit: neither states a time, and neither comes with a 429.
   assert.equal(
     msUntilReset("Rate limit reached for requests", "zai-coding-plan", AT),
     undefined,
@@ -313,7 +313,7 @@ test("a limit that says when it lifts in a form the plugin does not read is left
     ),
     undefined,
   );
-  // Anthropic's monthly spend cap gives a date, not a time of day.
+  // Anthropic's monthly spend cap states a date rather than a time of day.
   assert.equal(
     msUntilReset(
       "You have reached your API usage limits: your organization has crossed its " +
@@ -326,7 +326,7 @@ test("a limit that says when it lifts in a form the plugin does not read is left
   );
 });
 
-/** OpenCode counts the first request as attempt 1, so the first retry arrives as 2. */
+/** OpenCode counts the first request as attempt 1. The first retry arrives as attempt 2. */
 const FIRST_RETRY = 2;
 
 /** The retries OpenCode allows before it gives up on a failure. */
@@ -340,7 +340,7 @@ const QUARTER_HOUR = 15 * 60_000;
 const LIMITED = { status: 429 };
 
 test("a 429 that says not when it lifts doubles the wait each retry", () => {
-  // z.ai's short-term limit carries no time at all.
+  // z.ai's short-term limit says nothing about time.
   const wait = (attempt: number) =>
     msUntilReset(
       "Rate limit reached for requests",
@@ -349,7 +349,8 @@ test("a 429 that says not when it lifts doubles the wait each retry", () => {
       LIMITED,
       attempt,
     );
-  // The first three gaps are OpenCode's own; it caps the next at 10 seconds, where this one keeps doubling.
+  // OpenCode's own backoff covers the first three gaps. It caps the next at 10 seconds, where the plugin
+  // keeps doubling.
   assert.deepEqual(
     Array.from({ length: RETRIES }, (_, retry) => wait(FIRST_RETRY + retry)),
     [
@@ -365,9 +366,9 @@ test("a 429 that says not when it lifts doubles the wait each retry", () => {
       QUARTER_HOUR,
     ],
   );
-  // Past OpenCode's last retry, no single wait is longer.
+  // Past OpenCode's last retry, the wait never exceeds a quarter of an hour.
   assert.equal(wait(LAST_RETRY + 1), QUARTER_HOUR);
-  // A time the provider gives still beats the backoff, and a day is still the limit.
+  // A time the provider gives still takes precedence over the backoff. Two days away still exceeds the limit of a day.
   assert.equal(
     msUntilReset(
       "Rate limit reached. Please try again in 20 minutes",
@@ -401,7 +402,7 @@ test("a 429 that says not when it lifts doubles the wait each retry", () => {
     ),
     5 * 60_000,
   );
-  // A stated reset time two days away is neither waited for nor replaced by the backoff.
+  // For a stated reset time two days away, the plugin neither waits nor backs off.
   assert.equal(
     msUntilReset(
       "Usage limit reached for 1 week. Your limit will reset at 2026-12-02 21:08:20",
@@ -412,7 +413,7 @@ test("a 429 that says not when it lifts doubles the wait each retry", () => {
     ),
     undefined,
   );
-  // Without the 429, the same message is left to OpenCode.
+  // Without the 429, the same message goes back to OpenCode.
   assert.equal(
     msUntilReset("Rate limit reached for requests", "zai-coding-plan", AT),
     undefined,
@@ -425,7 +426,7 @@ const BUFFER = 15_000;
 /** The wait from AT to 13:08 UTC: 4h09m51s, plus the buffer. */
 const AT_13_08 = 4 * 3_600_000 + 9 * 60_000 + 51_000 + BUFFER;
 
-/** The wait from AT to tomorrow's 08:42 UTC; today's is 16m09s past, so the time means tomorrow's. */
+/** The wait from AT to tomorrow's 08:42 UTC, since today's 08:42 lies 16m09s in the past. */
 const TOMORROW_08_42 = DAY - (16 * 60_000 + 9_000) + BUFFER;
 
 test("a clock time without a date means today's, or tomorrow's once past", () => {
@@ -434,14 +435,14 @@ test("a clock time without a date means today's, or tomorrow's once past", () =>
     msUntilReset("Try again after 08:42 UTC", "other", AT),
     TOMORROW_08_42,
   );
-  // Nine seconds past is clock skew, so only the buffer is waited.
+  // Nine seconds past counts as clock skew, which leaves the buffer as the whole wait.
   assert.equal(msUntilReset("Try again after 08:58 UTC", "other", AT), BUFFER);
 });
 
 test("an undated clock time takes its zone from the table, or a window, like a dated one", () => {
   const message = "Your limit will reset at 21:08:20";
   assert.equal(msUntilReset(message, "zai-coding-plan", AT), RESET);
-  // 21:08 UTC is 12h10m11s away, beyond a 5 hour window but within a day's.
+  // 21:08 UTC lies 12h10m11s away, beyond a 5 hour window but within a day's.
   assert.equal(
     msUntilReset(`Usage limit reached for 5 hour. ${message}`, "other", AT),
     undefined,
@@ -450,21 +451,21 @@ test("an undated clock time takes its zone from the table, or a window, like a d
     msUntilReset(`Usage limit reached for 1 day. ${message}`, "other", AT),
     12 * 3_600_000 + 10 * 60_000 + 11_000 + BUFFER,
   );
-  // With neither a table entry nor a window, 12 hours away is too far to assume.
+  // With neither a table entry nor a window, 12 hours away lies too far to assume.
   assert.equal(msUntilReset(message, "other", AT), undefined);
 });
 
 test("a clock time with no zone is left alone beyond 6 hours: a 429 still backs off", () => {
-  // 08:42 is 16 minutes past, so tomorrow's as UTC, 23 hours away.
+  // 08:42 lies 16 minutes past, which puts the time at tomorrow's in UTC, 23 hours away.
   const message = "You have reached your limit. Try again after 08:42.";
   assert.equal(msUntilReset(message, "other", AT), undefined);
   assert.equal(msUntilReset(message, "other", AT, LIMITED), 2_000);
 });
 
-/** The longest wait taken on a time whose zone is only assumed. */
+/** The longest wait taken on a time in an assumed zone. */
 const SIX_HOURS = 6 * 3_600_000;
 
-/** The wait from AT to 2026-12-03 05:08:20 in z.ai's UTC+8, which is 12h10m11s away. */
+/** The wait from AT to 2026-12-03 05:08:20 in z.ai's UTC+8, 12h10m11s away. */
 const FAR = 12 * 3_600_000 + 10 * 60_000 + 11_000 + BUFFER;
 
 test("with no zone to go on, a time up to 6 hours away is read as UTC, and no further", () => {
@@ -473,7 +474,7 @@ test("with no zone to go on, a time up to 6 hours away is read as UTC, and no fu
     RESET,
   );
   assert.equal(msUntilReset("Try again after 13:08", "other", AT), AT_13_08);
-  // Exactly 6 hours away is waited for; a second more is not.
+  // A time 6 hours away to the second still gets its wait. A second more doesn't.
   assert.equal(
     msUntilReset("Your limit will reset at 2026-12-02 14:58:09", "other", AT),
     SIX_HOURS + BUFFER,
@@ -482,7 +483,7 @@ test("with no zone to go on, a time up to 6 hours away is read as UTC, and no fu
     msUntilReset("Your limit will reset at 2026-12-02 14:58:10", "other", AT),
     undefined,
   );
-  // The table's zone is trusted past those 6 hours.
+  // The table's zone still applies past those 6 hours.
   assert.equal(
     msUntilReset(
       "Your limit will reset at 2026-12-03 05:08:20",
@@ -491,14 +492,14 @@ test("with no zone to go on, a time up to 6 hours away is read as UTC, and no fu
     ),
     FAR,
   );
-  // A Retry-After outranks a time read in an assumed zone.
+  // A Retry-After takes precedence over a time read in an assumed zone.
   assert.equal(
     msUntilReset("Try again after 09:48", "other", AT, {
       retryAfterMs: 15_011_000,
     }),
     15_011_000,
   );
-  // A Retry-After over a day is left to OpenCode.
+  // A Retry-After over a day goes back to OpenCode.
   assert.equal(
     msUntilReset("Try again after 09:48", "other", AT, {
       ...LIMITED,
@@ -510,7 +511,7 @@ test("with no zone to go on, a time up to 6 hours away is read as UTC, and no fu
 
 test("an assumed zone is logged on each attempt; a known or proven one is not", () => {
   warned.mockClear();
-  // Two of the three are read as UTC; the one too far to assume is still logged.
+  // The plugin reads two of the three as UTC. It still logs the one too far to assume.
   for (const [message, wait] of [
     ["Your limit will reset at 2026-12-02 13:08:20", RESET],
     ["Try again after 13:08", AT_13_08],
@@ -542,7 +543,7 @@ test("an assumed zone is logged on each attempt; a known or proven one is not", 
 test("a clock time is read in 12-hour notation too", () => {
   assert.equal(msUntilReset("Try again at 1:08 PM UTC", "other", AT), AT_13_08);
   assert.equal(msUntilReset("Try again at 1:08pm UTC", "other", AT), AT_13_08);
-  // 12 AM is hour 0, so 00:08 is 8h50m09s past and means tomorrow's.
+  // Midnight has the hour 0. That puts 00:08 at 8h50m09s past and makes it tomorrow's.
   assert.equal(
     msUntilReset("Try again at 12:08 AM UTC", "other", AT),
     DAY - (8 * 3_600_000 + 50 * 60_000 + 9_000) + BUFFER,
@@ -550,7 +551,8 @@ test("a clock time is read in 12-hour notation too", () => {
 });
 
 test("a message that states a date is not read as an undated time", () => {
-  // STAMP reads none of these dates, so only DATED keeps each time from being read as today's.
+  // The stamp pattern matches none of these dates. The dated-message check alone stops each time from
+  // reading as today's.
   for (const message of [
     "Resets on 2026-09-01 at 00:00 UTC",
     "Try again after 08:42 UTC on 2026-12-03",
@@ -561,7 +563,7 @@ test("a message that states a date is not read as an undated time", () => {
   ]) {
     assert.equal(msUntilReset(message, "other", AT), undefined, message);
   }
-  // Neither a count of four digits nor the word "may" is a date.
+  // Neither a four-digit count nor the word `may` makes a date.
   assert.equal(
     msUntilReset("Limit 1000 requests. Try again after 08:42 UTC", "other", AT),
     TOMORROW_08_42,
@@ -573,7 +575,7 @@ test("a message that states a date is not read as an undated time", () => {
 });
 
 test("a duration with a colon is not a clock time, nor is an impossible time", () => {
-  // "1:30" follows "in", not "at" or "after", so it is not read as a clock time.
+  // `1:30` follows `in` rather than `at` or `after`. The plugin doesn't read it as a clock time.
   assert.equal(
     msUntilReset("Please try again in 1:30", "zai-coding-plan", AT, LIMITED),
     2_000,
@@ -586,14 +588,14 @@ test("a duration with a colon is not a clock time, nor is an impossible time", (
 
 test("steps in only when OpenCode would give up or retry before the reset", () => {
   const giveUp = { retry: false as const };
-  // OpenCode's decision for a usage limit, which it does not retry.
+  // OpenCode's decision for a usage limit, which it doesn't retry.
   assert.equal(takesOver(RESET, giveUp), true);
-  // A retry OpenCode schedules after the reset is left alone.
+  // A retry that OpenCode schedules after the reset goes untouched.
   assert.equal(takesOver(344_000, { delay: 344_000, retry: true }), false);
   assert.equal(takesOver(60_000, { delay: 300_000, retry: true }), false);
-  // One it schedules before the reset is raised to the reset.
+  // One that it schedules before the reset gets raised to the reset.
   assert.equal(takesOver(1_200_000, { delay: 900_000, retry: true }), true);
-  // OpenCode's own first gap is left alone, unless its jitter drops it below 2 seconds.
+  // OpenCode's own first gap goes untouched, unless its jitter drops it below 2 seconds.
   assert.equal(takesOver(2_000, { delay: 2_400, retry: true }), false);
   assert.equal(takesOver(2_000, { delay: 1_600, retry: true }), true);
   // With no time to wait for, never.
@@ -605,7 +607,7 @@ test("a value saved in the app wins, then the option, then the default", () => {
   assert.equal(pickSubagentLimitBehavior("wait", "fail"), "wait");
   assert.equal(pickSubagentLimitBehavior(undefined, "fail"), "fail");
   assert.equal(pickSubagentLimitBehavior(undefined, undefined), "wait");
-  // A value that is not one of the two falls through to the next level.
+  // A value other than `fail` or `wait` moves on to the next level.
   assert.equal(pickSubagentLimitBehavior("nope", "fail"), "fail");
   assert.equal(pickSubagentLimitBehavior(undefined, "nope"), "wait");
 });
