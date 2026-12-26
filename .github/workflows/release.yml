@@ -23,6 +23,8 @@ jobs:
         uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
           release-type: node
+          bump-minor-pre-major: true
+          extra-files: gui/plugin.toml
   publish:
     name: Publish to npm
     needs: release-please
