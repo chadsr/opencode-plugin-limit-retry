@@ -3,45 +3,41 @@
     "email": "git@ross.ch",
     "name": "Ross Chadwick"
   },
+  "dependencies": {
+    "@opencode/plugin": "^2.6.7"
+  },
   "description": "Opencode plugin that waits out usage and rate limits, then retries",
   "devDependencies": {
-    "@opencode/plugin": "^2.5.1",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "solid-js": "^1.9.21",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.4",
-    "vite-plugin-solid": "^2.11.17",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "exports": {
     ".": "./src/index.ts",
-    "./gui-experimental": "./dist/gui-experimental.cjs",
+    "./gui-experimental": "./gui/plugin.toml",
     "./rpc": "./src/rpc.ts",
     "./tui": "./src/tui.ts"
   },
   "files": [
     "src",
     "!src/**/*.test.ts",
-    "dist"
+    "gui"
   ],
   "keywords": [
     "opencode"
   ],
   "license": "MIT",
   "name": "opencode-plugin-limit-retry",
-  "peerDependencies": {
-    "@opencode/plugin": "^2.5.1"
-  },
   "repository": {
     "type": "git",
     "url": "https://github.com/chadsr/opencode-plugin-limit-retry.git"
   },
   "scripts": {
-    "build": "vite build",
-    "prepack": "npm run build",
     "test": "vitest run --coverage",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p gui"
   },
   "type": "module",
   "version": "0.1.0"

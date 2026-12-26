@@ -1,0 +1,8 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "limit-retry"
+name = "Limit retry"
+version = "0.1.0"
+contract = "1.22"
+entry = "init.ts"
+description = "Waits out usage and rate limits, then retries."
+capabilities = ["server-rpc"]

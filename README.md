@@ -62,7 +62,7 @@ Set it in `opencode.json(c)`:
 Or from inside OpenCode:
 
 - In the terminal, run `/limit-retry` or pick `Limit retry: subagent behavior at a limit` from the command palette.
-- In OpenCode Desktop, open Settings, then the page for the Limit retry plugin.
+- In OpenCode Desktop, open Settings > Extensions > Plugins, then look under Limit retry.
 
 A value saved from inside OpenCode settings takes priority over any set in `opencode.json(c)`.
 

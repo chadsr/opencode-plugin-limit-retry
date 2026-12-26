@@ -1,0 +1,7 @@
+{
+  "error.unreachable": "The OpenCode server is unreachable, so the setting cannot be read or changed.",
+  "failFast": "Fail fast",
+  "subagentLimitBehavior": "When a subagent hits a limit",
+  "subagentLimitBehavior.description": "Wait for the limit to lift, or stop at once so the parent session can reroute the work.",
+  "wait": "Wait"
+}
