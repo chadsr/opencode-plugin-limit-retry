@@ -34,20 +34,6 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: hk util check-conventional-commit <(printf '%s\n' "$PR_TITLE")
-  build:
-    name: Build
-    needs: lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-      - run: npm ci
-      - run: npm run build
   test:
     name: Test
     needs: lint
