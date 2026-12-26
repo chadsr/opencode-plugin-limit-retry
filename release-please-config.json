@@ -1,8 +1,0 @@
-{
-  "packages": {
-    ".": {
-      "extra-files": ["gui/plugin.toml"],
-      "release-type": "node"
-    }
-  }
-}
