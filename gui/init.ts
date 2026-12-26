@@ -10,8 +10,6 @@ export default plugin.defineWindow((ctx) => {
   let state: "loading" | "ready" | "error" = "loading";
   let value: Behavior = "wait";
 
-  I18n.Changed.Connect(() => changed.Fire());
-
   async function load() {
     const res = await Server.RpcAsync<{ subagentLimitBehavior: Behavior }>(
       "limit-retry",
@@ -30,37 +28,46 @@ export default plugin.defineWindow((ctx) => {
     if (up && state === "error") task.spawn(load);
   });
 
-  ctx.AddSetting({
-    description: I18n.T("subagentLimitBehavior.description"),
-    id: "subagentLimitBehavior",
-    render: (view) =>
-      view.Memo("setting", changed.Version(), () => {
-        if (state === "error") {
-          return ui.text(I18n.T("error.unreachable"), {
-            color: "status-danger",
-          });
-        }
-        return ui.select({
-          disabled: state === "loading",
-          label: I18n.T("subagentLimitBehavior"),
-          onChange: view.Handler((event) => {
-            value = event.value as Behavior;
-            changed.Fire();
-            task.spawn(async () => {
-              const res = await Server.RpcAsync("limit-retry", "set", {
-                subagentLimitBehavior: value,
-              });
-              // Resync with the server on a failed save.
-              if (!res.ok) await load();
+  const addSetting = () =>
+    ctx.AddSetting({
+      description: I18n.T("subagentLimitBehavior.description"),
+      id: "subagentLimitBehavior",
+      render: (view) =>
+        view.Memo("setting", changed.Version(), () => {
+          if (state === "error") {
+            return ui.text(I18n.T("error.unreachable"), {
+              color: "status-danger",
             });
-          }),
-          options: [
-            { label: I18n.T("wait"), value: "wait" },
-            { label: I18n.T("failFast"), value: "fail" },
-          ],
-          value: state === "ready" ? value : undefined,
-        });
-      }),
-    title: I18n.T("subagentLimitBehavior"),
+          }
+          return ui.select({
+            disabled: state === "loading",
+            label: I18n.T("subagentLimitBehavior"),
+            onChange: view.Handler((event) => {
+              value = event.value as Behavior;
+              changed.Fire();
+              task.spawn(async () => {
+                const res = await Server.RpcAsync("limit-retry", "set", {
+                  subagentLimitBehavior: value,
+                });
+                // Resync with the server on a failed save.
+                if (!res.ok) await load();
+              });
+            }),
+            options: [
+              { label: I18n.T("wait"), value: "wait" },
+              { label: I18n.T("failFast"), value: "fail" },
+            ],
+            value: state === "ready" ? value : undefined,
+          });
+        }),
+      title: I18n.T("subagentLimitBehavior"),
+    });
+  let setting = addSetting();
+
+  // Re-add the row so its title and description follow the language.
+  I18n.Changed.Connect(() => {
+    changed.Fire();
+    setting.Withdraw();
+    setting = addSetting();
   });
 });
