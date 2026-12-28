@@ -3,6 +3,7 @@
 [![CI](https://github.com/chadsr/opencode-plugin-limit-retry/actions/workflows/ci.yml/badge.svg)][ci]
 [![codecov](https://codecov.io/gh/chadsr/opencode-plugin-limit-retry/graph/badge.svg?token=BCQ6W1CSI8)][codecov]
 [![npm version](https://img.shields.io/npm/v/opencode-plugin-limit-retry)][npm]
+![npm downloads](https://img.shields.io/npm/dm/opencode-plugin-limit-retry)
 [![License: MIT](https://img.shields.io/npm/l/opencode-plugin-limit-retry)](./LICENSE)
 
 An [OpenCode](https://opencode.ai) plugin that waits out usage and rate limits, then retries.
